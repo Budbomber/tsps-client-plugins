@@ -7,6 +7,9 @@ import { typeChars, type TypedKeyInput } from "../typedinput/typedInput";
 /** The longest chat line the game sends. */
 export const MAX_PASTE_LENGTH = 80;
 
+/** What the login screen offers: its fields take typed characters from here, not from the input manager's key events. */
+type LoginScreen = { isOnLoginScreen?(): boolean; handleLoginKeyInput?(key: string, char: string): boolean };
+
 type PasteTarget = Pick<EventTarget, "addEventListener" | "removeEventListener">;
 type PasteInput = Pick<InputManager, "addInputFilter"> & Partial<Pick<InputManager, "activeKeyRemapper">> & TypedKeyInput;
 
@@ -44,12 +47,14 @@ export class ChatPastePlugin extends Plugin {
 
     private readonly input: PasteInput;
     private readonly target: PasteTarget | undefined;
+    private readonly client: LoginScreen | undefined;
     private removeFilter?: () => void;
     private readonly onPaste = (event: Event) => this.paste(event as ClipboardEvent);
 
-    constructor(input?: PasteInput, target?: PasteTarget) {
+    constructor(input?: PasteInput, target?: PasteTarget, client?: LoginScreen) {
         super();
         this.input = input ?? inject<OsrsClient>(CLIENT_TOKEN).inputManager;
+        this.client = client ?? (input ? undefined : inject<OsrsClient>(CLIENT_TOKEN));
         this.target = target ?? (typeof document !== "undefined" ? document : undefined);
     }
 
@@ -72,10 +77,18 @@ export class ChatPastePlugin extends Plugin {
         const text = pasteText(event.clipboardData?.getData("text/plain") ?? "");
         if (!text) return;
         event.preventDefault();
+        // The login screen reads its letters from the older client's typed-character queue, which an edit does
+        // not fill: type them into the focused field as its own keys do. Older clients fill the queue, so
+        // typing them as well would put the text in twice.
+        if (this.input.enqueueEdit && this.client?.isOnLoginScreen?.()) {
+            for (const char of text) this.client.handleLoginKeyInput?.("", char);
+            return;
+        }
         // WASD camera's locked chat line ("Press Enter to Chat..."): typed keys don't reach it, nor
         // does a paste. A search or prompt that takes text isn't blocked, so a paste still goes there.
         if (this.input.activeKeyRemapper?.()?.isChatInputBlocked()) return;
-        typeChars(this.input, Array.from(text, (char) => char.charCodeAt(0)));
+        // A paste is text: a digit in it picks no dialogue option, even when it is the only character.
+        typeChars(this.input, Array.from(text, (char) => char.charCodeAt(0)), undefined, true);
     }
 }
 

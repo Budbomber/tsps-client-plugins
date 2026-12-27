@@ -1,6 +1,9 @@
 import { strict as assert } from "node:assert";
 import { InputManager } from "../game/InputManager";
-import { processWidgetKeyboardInput } from "../game/widgets/input/widgetKeyboardInput";
+import { processConstructionKeyboardInput, processWidgetKeyboardInput } from "../game/widgets/input/widgetKeyboardInput";
+import { Opcodes } from "../rs/cs2/Opcodes";
+import { LoginIndex } from "../game/login/GameState";
+import { handleKeyInput as loginKey } from "../game/login/renderer/input/keyboard";
 import { ChatPastePlugin, MAX_PASTE_LENGTH, isPasteShortcut, pasteText } from "../game/plugins/chatpaste/ChatPastePlugin";
 
 const key = (code: string, mods: Partial<Record<"ctrlKey" | "metaKey" | "altKey", boolean>> = {}) =>
@@ -132,4 +135,122 @@ for (const kind of ["edit", "typedChar"] as const) {
     void plugin.stop();
 }
 
+/** The client's own paste target and plugin, for the cases below. */
+function pasteInto(input: InputManager, client?: any) {
+    const listeners = new Map<string, (e: Event) => void>();
+    const plugin = new ChatPastePlugin(input, {
+        addEventListener: (type: string, fn: any) => void listeners.set(type, fn),
+        removeEventListener: (type: string) => void listeners.delete(type),
+    } as any, client);
+    void plugin.start();
+    return (text: string) => listeners.get("paste")!({
+        clipboardData: { getData: () => text }, target: { tagName: "CANVAS" }, preventDefault: () => undefined,
+    } as unknown as Event);
+}
+// Current clients have the edit method; older ones also have no guard for numbered options.
+const hasEdit = typeof (InputManager.prototype as any).enqueueEdit === "function";
+
+// The login screen, with the real input manager and the login form's own key handling. Its render
+// loop takes letters from readChar (which an older client's typed characters fill) and the plugin
+// types them itself on a client whose edits do not reach that queue: once either way.
+for (const [loginIndex, field, limit] of [
+    [LoginIndex.LOGIN_FORM, 0, 320], [LoginIndex.LOGIN_FORM, 1, 20], [LoginIndex.FORGOT_PASSWORD, 0, 320],
+    [LoginIndex.AUTHENTICATOR, 0, 6], [LoginIndex.WELCOME, 0, 0], [LoginIndex.MESSAGE, 0, 0],
+] as const) {
+    const input = new InputManager();
+    const state: any = { loginIndex, currentLoginField: field, username: "", password: "", otp: "", extension: undefined };
+    let onLogin = true;
+    const client = {
+        isOnLoginScreen: () => onLogin,
+        handleLoginKeyInput: (key: string, char: string) => onLogin && loginKey({} as any, state, key, char),
+    };
+    const paste = pasteInto(input, client);
+    const drain = () => { // render.ts's login branch
+        for (let char = input.readChar(); char !== -1; char = input.readChar()) client.handleLoginKeyInput("", String.fromCharCode(char));
+    };
+    const text = loginIndex === LoginIndex.AUTHENTICATOR ? "123456789" : "pw" + "x".repeat(400);
+    paste(text);
+    drain();
+    const got = { [LoginIndex.AUTHENTICATOR]: state.otp, [LoginIndex.LOGIN_FORM]: field ? state.password : state.username }[loginIndex]
+        ?? (loginIndex === LoginIndex.FORGOT_PASSWORD ? state.username : "");
+    const where = "login state " + loginIndex + " field " + field;
+    if (limit === 0) assert.equal(got, "", where + ": no text field, nothing typed");
+    else assert.equal(got, text.slice(0, MAX_PASTE_LENGTH).slice(0, limit), where + ": once, in the focused field, up to its limit");
+    assert.equal(input.readChar(), -1, where + ": nothing left to be typed a second time");
+    if (loginIndex === LoginIndex.LOGIN_FORM && field === 0) {
+        assert.equal(state.password, "", "the other field is untouched");
+        onLogin = false;
+        state.username = "";
+        paste("in game");
+        drain();
+        assert.equal(state.username, "", "off the login screen a paste goes to the game's keys");
+    }
+}
+
+// Numbered options: a digit in a paste is text. A dialogue's key listener and the construction build
+// menu take the paste only as text, also for one digit; older clients have no such guard.
+{
+    const script = (id: number) => id === 2
+        ? { instructions: [Opcodes.APPEND_CHAR], intOperands: [0] } : { instructions: [], intOperands: [] };
+    const typing = { uid: 1, eventHandlers: { onKey: { scriptId: 2 } }, x: 0, y: 0 };
+    const option = { uid: 2, eventHandlers: { onKey: { scriptId: 3 } }, x: 0, y: 0 };
+    for (const text of ["sell 2 yew for 1k", "2"]) {
+        const input = new InputManager();
+        const paste = pasteInto(input);
+        const seen: Array<[string, number]> = [];
+        const deps: any = {
+            getCs2Vm: () => ({
+                inputDialogType: 0, widgetKeyInputMode: 0, context: { loadScript: script },
+                invokeEventHandler: (w: any, _: string, ctx: any) => void seen.push([w === typing ? "typing" : "option", ctx.keyPressed]),
+            }),
+            getVarManager: () => ({ getVarcInt: () => 0, getVarbit: () => 0 }),
+            getPendingInputDialogAction: () => null,
+            getPendingTradeQuantityAction: () => null,
+            getCustomInterfaces: () => ({ handleSearchKeyEvents: () => false }),
+            executeScriptListener: () => undefined,
+        };
+        const frame: any = {
+            input, mx: 0, my: 0, allRoots: [typing, option], visibleMap: new Map(), hits: [], getStaticChildren: () => [],
+            getInterfaceParentRoots: () => [], isInputCaptureWidget: () => false, getWidgetFlags: () => 0,
+            collectFromAllRoots: () => [], invalidateHoverCache: () => undefined,
+        };
+        const widgetManager: any = {
+            rootInterface: -1, interfaceParents: new Map(), isEffectivelyHidden: () => false, getActiveShortcutWidgets: () => [],
+        };
+        paste(text);
+        processWidgetKeyboardInput(deps, frame, widgetManager);
+        assert.equal(seen.filter(([w]) => w === "typing").map(([, c]) => String.fromCharCode(c)).join(""), text,
+            "the text listener gets the paste in order, once: " + text);
+        if (hasEdit) assert.deepEqual(seen.filter(([w]) => w === "option"), [], "no option listener picks a digit of: " + text);
+    }
+    for (const text of ["2 chairs", "2"]) {
+        const input = new InputManager();
+        const paste = pasteInto(input);
+        let line = "";
+        const picked: number[] = [];
+        const label = { childIndex: 6, text: "2:" };
+        const choice = { uid: 5, eventHandlers: { onKey: true }, children: [label] };
+        const vars = { getVarcString: () => line, setVarcString: (_: number, v: string) => void (line = v) };
+        const deps: any = {
+            getVarManager: () => vars,
+            getCs2Vm: () => ({
+                inputDialogType: 0, context: {}, invokeEventHandler: (_w: any, _e: string, ctx: any) => void picked.push(ctx.keyPressed),
+                deferIfClose: () => undefined,
+            }),
+            setPendingInputDialogAction: () => undefined,
+            setPendingTradeQuantityAction: () => undefined,
+            executeScriptListener: () => undefined,
+        };
+        const widgetManager: any = {
+            rootInterface: 458, interfaceParents: new Map(), isEffectivelyHidden: () => false, findWidget: () => undefined,
+            getGroup: () => ({ widgetsByUid: new Map([[5, choice]]) }),
+        };
+        paste(text);
+        processConstructionKeyboardInput(deps, input, widgetManager);
+        if (hasEdit) {
+            assert.deepEqual(picked, [], "the build menu picks no entry from a paste: " + text);
+            assert.equal(line, text, "and the chat line gets all of it: " + text);
+        }
+    }
+}
 console.log("chat-paste-plugin: ok");

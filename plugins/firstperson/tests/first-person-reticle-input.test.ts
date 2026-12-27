@@ -1006,7 +1006,10 @@ try {
         const only: any = Object.create(input);
         only.enqueueEdit = kind === "edit"
             ? (edit: () => Iterable<{ keyTyped: number; keyPressed: number; code: string }>) =>
-                void [...edit()].forEach((k) => taken.push([k.keyPressed, k.code]))
+                void [...edit()].forEach((k) => {
+                    assert.notEqual((k as any).textOnly, true, "a choice is a key that acts, not text");
+                    taken.push([k.keyPressed, k.code]);
+                })
             : undefined;
         only.enqueueTypedChar = kind === "typedChar" ? (char: number, code?: string) => void taken.push([char, code!]) : undefined;
         const real = client.inputManager;

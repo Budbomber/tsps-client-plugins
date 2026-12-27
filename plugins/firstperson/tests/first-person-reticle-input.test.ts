@@ -36,6 +36,9 @@ Object.defineProperty(globalThis, "document", {
 
 try {
     const input = new InputManager();
+    /** The keys typed so far, with a phone keyboard edit (current clients) worked out. */
+    const typedKeys = () => input.keyEvents.flatMap((event: any) => event.edit ? [...event.edit()] : [event]) as
+        Array<{ keyTyped: number; keyPressed: number; code: string }>;
     input.element = element;
     pointerLockElement = element;
     input.setInteractionPointerOverride(320, 240);
@@ -979,13 +982,13 @@ try {
     assert.equal(client.camera.getYaw(), dialogueYaw);
     assert.equal(movementCalls, dialogueMovementCalls, "choices pause world movement");
     input.onKeyDown({ code: "Space", key: " ", keyCode: 32, repeat: false, preventDefault() {} } as KeyboardEvent);
-    assert.deepEqual(input.keyEvents.map((event) => [event.code, event.keyPressed]), [["Digit2", 50]],
+    assert.deepEqual(typedKeys().map((event) => [event.code, event.keyPressed]), [["Digit2", 50]],
         "Space selects the highlighted choice through the existing number-key handler");
     plugin.onKeyDown({ code: "Space", repeat: true } as KeyboardEvent);
-    assert.equal(input.keyEvents.length, 1, "holding Space cannot submit repeated choices");
+    assert.equal(typedKeys().length, 1, "holding Space cannot submit repeated choices");
     input.flushInput();
     plugin.onKeyDown({ code: "Space", repeat: false } as KeyboardEvent);
-    assert.equal(input.keyEvents[0].keyPressed, 50,
+    assert.equal(typedKeys()[0].keyPressed, 50,
         "Space can retry if the native dialogue temporarily blocks input while opening");
     const nextChoices = choices.slice(0, 2).map((widget) => ({ ...widget, text: `${widget.text} again` }));
     dialogueRoot.children = [heading, ...nextChoices];
@@ -995,7 +998,31 @@ try {
     assert.ok(choices.every((widget) => widget.keyboardTextColor === undefined));
     input.flushInput();
     plugin.onKeyDown({ code: "Space", repeat: false } as KeyboardEvent);
-    assert.equal(input.keyEvents[0].keyPressed, 49, "a new dialogue accepts selection again");
+    assert.equal(typedKeys()[0].keyPressed, 49, "a new dialogue accepts selection again");
+    input.flushInput();
+    // A client with only the old method, or only the new one, takes the same key once (the old one types `code` too).
+    for (const kind of ["edit", "typedChar"] as const) {
+        const taken: Array<[number, string]> = [];
+        const only: any = Object.create(input);
+        only.enqueueEdit = kind === "edit"
+            ? (edit: () => Iterable<{ keyTyped: number; keyPressed: number; code: string }>) =>
+                void [...edit()].forEach((k) => {
+                    assert.notEqual((k as any).textOnly, true, "a choice is a key that acts, not text");
+                    taken.push([k.keyPressed, k.code]);
+                })
+            : undefined;
+        only.enqueueTypedChar = kind === "typedChar" ? (char: number, code?: string) => void taken.push([char, code!]) : undefined;
+        const real = client.inputManager;
+        client.inputManager = only;
+        try {
+            plugin.onKeyDown({ code: "Space", repeat: false } as KeyboardEvent);
+        } finally {
+            client.inputManager = real;
+        }
+        assert.deepEqual(taken, [[49, "Digit1"]], kind + ": the first choice, once, as its number key");
+        plugin.onKeyUp({ code: "Space" } as KeyboardEvent);
+    }
+    input.flushInput();
     plugin.onKeyDown({ code: "Backquote", repeat: false } as KeyboardEvent);
     assert.ok(nextChoices.every((widget) => widget.keyboardTextColor === undefined), "leaving first person restores native colours");
     plugin.onKeyDown({ code: "Backquote", repeat: false } as KeyboardEvent);

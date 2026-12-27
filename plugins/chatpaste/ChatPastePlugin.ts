@@ -2,12 +2,13 @@ import { Plugin, type PluginDescriptor } from "@runelite/client/plugins/Plugin";
 import { CLIENT_TOKEN, inject } from "@runelite/client/plugins/PluginInjector";
 import type { InputManager } from "../../InputManager";
 import type { OsrsClient } from "../../OsrsClient";
+import { typeChars, type TypedKeyInput } from "../typedinput/typedInput";
 
-/** The longest chat line the game sends (and its typed-character queue holds 128). */
+/** The longest chat line the game sends. */
 export const MAX_PASTE_LENGTH = 80;
 
 type PasteTarget = Pick<EventTarget, "addEventListener" | "removeEventListener">;
-type PasteInput = Pick<InputManager, "addInputFilter" | "enqueueTypedChar"> & Partial<Pick<InputManager, "activeKeyRemapper">>;
+type PasteInput = Pick<InputManager, "addInputFilter"> & Partial<Pick<InputManager, "activeKeyRemapper">> & TypedKeyInput;
 
 /** Whether a key event is the paste shortcut: Ctrl+V, or Cmd+V on a Mac. */
 export function isPasteShortcut(event: Pick<KeyboardEvent, "ctrlKey" | "metaKey" | "altKey" | "code" | "key">): boolean {
@@ -74,7 +75,7 @@ export class ChatPastePlugin extends Plugin {
         // WASD camera's locked chat line ("Press Enter to Chat..."): typed keys don't reach it, nor
         // does a paste. A search or prompt that takes text isn't blocked, so a paste still goes there.
         if (this.input.activeKeyRemapper?.()?.isChatInputBlocked()) return;
-        for (const char of text) this.input.enqueueTypedChar(char.charCodeAt(0));
+        typeChars(this.input, Array.from(text, (char) => char.charCodeAt(0)));
     }
 }
 

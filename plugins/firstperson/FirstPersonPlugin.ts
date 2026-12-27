@@ -12,6 +12,7 @@ import { deriveMenuEntriesForWidget, getRootRenderTransform } from "../../../wid
 import { CollisionFlag } from "../../../common/CollisionFlag";
 import type { HitsplatEventPayload } from "../../GameRenderer";
 import { NO_INTERACTION } from "../../../rs/interaction/InteractionIndex";
+import { typeChars } from "../typedinput/typedInput";
 
 if (typeof document !== "undefined") require("./FirstPersonPlugin.css");
 
@@ -201,7 +202,7 @@ export class FirstPersonPlugin extends Plugin implements ClientPlugin, InputKeyH
                 if (!event.repeat) {
                     // Use the cache dialogue's existing number-key selection handler.
                     const option = this.dialogueOptions[this.dialogueOptionIndex].childIndex!;
-                    this.client.inputManager.enqueueTypedChar(48 + option, `Digit${option}`);
+                    typeChars(this.client.inputManager, [48 + option], `Digit${option}`);
                 }
             } else {
                 this.dialogueOptionIndex = Math.max(0, Math.min(this.dialogueOptions.length - 1,

@@ -11,6 +11,7 @@ import { IdleNotifierPlugin } from "../game/plugins/idlenotifier/IdleNotifierPlu
 import { IDLE_NOTIFIER_ANIMATIONS } from "../game/plugins/idlenotifier/idleAnimations";
 import { InputManager } from "../game/InputManager";
 import { ChatPastePlugin } from "../game/plugins/chatpaste/ChatPastePlugin";
+import { typeChars } from "../game/plugins/typedinput/typedInput";
 import { ClientImpl } from "../runelite/impl/ClientImpl";
 import { SkillId } from "../rs/skill/skills";
 
@@ -239,7 +240,7 @@ void plugin.stop();
     pasteText("hello");
     assert.equal(adapter.getKeyboardIdleTicks(), 0, "a paste resets keyboard idle");
     ms = 1000;
-    input.enqueueTypedChar("a".charCodeAt(0));
+    typeChars(input, ["a".charCodeAt(0)]);
     assert.equal(adapter.getKeyboardIdleTicks(), 0, "mobile keyboard text too");
     ms = 1500;
     input.enqueueOsrsKeyPress(84, "Enter");

@@ -6,7 +6,7 @@ import { ClientToolbar } from "@runelite/client/ui/ClientToolbar";
 import type { NavigationButton } from "@runelite/client/ui/NavigationButton";
 import { send } from "../../../network/serverConnection/connection/send";
 import { createLivingPlayersNavigationButton } from "./LivingPlayersPanel";
-import { LivingPlayersState, type Request } from "./LivingPlayersState";
+import { LivingPlayersState, type Request, type Value } from "./LivingPlayersState";
 
 const CHANNEL = "living-player-panel";
 /** How often an open panel asks again. */
@@ -19,7 +19,7 @@ const REFRESH_MS = 5000;
 export class LivingPlayersPlugin extends Plugin {
     static descriptor: PluginDescriptor = {
         name: "Living Player Panel",
-        description: "For server administrators: see what the server's Living Players are doing, and add, remove, start or stop them.",
+        description: "For server administrators: see what the server's Living Players are doing, and add, remove, start or stop them, and change their settings.",
         tags: ["admin", "bots", "living players"],
         enabledByDefault: false,
         configKey: "livingplayersplugin",
@@ -83,8 +83,18 @@ export class LivingPlayersPlugin extends Plugin {
         this.ask({ type: "one", name });
     }
     back(): void {
-        this.state.one = undefined;
+        this.state.one = this.state.settings = this.state.said = undefined;
         this.publish();
+        if (!this.state.list) this.page(0);
+    }
+    openSettings(): void {
+        this.state.settings = [];
+        this.state.said = undefined;
+        this.publish();
+        this.ask({ type: "settings" });
+    }
+    set(key: string, value: Value): void {
+        this.ask({ type: "set", key, value });
     }
     /** The same words as the server's ::living command. */
     run(...words: string[]): void {
@@ -93,6 +103,7 @@ export class LivingPlayersPlugin extends Plugin {
 
     private refresh(): void {
         this.ask({ type: "status" });
+        if (this.state.settings) return;
         if (this.state.one) this.show(this.state.one.name);
         else this.page(this.state.list?.from ?? 0);
     }
@@ -112,8 +123,8 @@ export class LivingPlayersPlugin extends Plugin {
         this.publish();
     }
     private take() {
-        const { status, list, one, said, find } = this.state;
-        return { status, list, one, said, find, version: this.version };
+        const { status, list, one, said, find, settings } = this.state;
+        return { status, list, one, said, find, settings, version: this.version };
     }
     private publish(): void {
         this.version++;

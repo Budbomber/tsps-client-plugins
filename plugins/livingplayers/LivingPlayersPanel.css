@@ -14,3 +14,9 @@
 .living-fact dt { opacity: 0.75; }
 .living-fact dd { margin: 0; }
 .living-recent li { padding: 2px 0; }
+.living-settings { margin: 0; padding: 0; list-style: none; }
+.living-settings li { padding: 7px 0; border-top: 1px solid #444; }
+.living-settings label { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.living-settings input:not([type="checkbox"]), .living-settings select { width: 96px; box-sizing: border-box; padding: 4px; border: 1px solid #555; background: #1e1e1e; color: inherit; font: inherit; }
+.living-settings button { margin-top: 5px; }
+.living-settings p { margin: 4px 0 0; opacity: 0.75; }

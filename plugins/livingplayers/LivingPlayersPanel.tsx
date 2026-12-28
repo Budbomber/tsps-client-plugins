@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { NavigationButton } from "@runelite/client/ui/NavigationButton";
 import type { LivingPlayersPlugin } from "./LivingPlayersPlugin";
-import { PAGE, type One } from "./LivingPlayersState";
+import { PAGE, type One, type Option, type Value } from "./LivingPlayersState";
 import "./LivingPlayersPanel.css";
 
 function PeopleIcon({ label }: { label: string }): JSX.Element {
@@ -57,11 +57,65 @@ function Character({ one, back }: { one: One; back: () => void }): JSX.Element {
     );
 }
 
-/** How many there are, the buttons, then the list or one character. */
+/** One setting. A switch or a choice is sent when it is made; a number or a text when it is saved. */
+function Setting({ option, set }: { option: Option; set: (value: Value) => void }): JSX.Element {
+    const { type, value, label, help, min, max, values } = option;
+    const [draft, setDraft] = useState(String(value));
+    const typed = type === "number" ? Number(draft) : draft.trim();
+    const ready = draft.trim() !== "" && typed !== value && (typeof typed !== "number" || (typed >= (min ?? -Infinity) && typed <= (max ?? Infinity)));
+    return (
+        <li>
+            <label>
+                <strong>{label}</strong>
+                {type === "boolean" ? (
+                    <input type="checkbox" checked={value === true} onChange={event => set(event.target.checked)} />
+                ) : type === "enum" ? (
+                    <select value={String(value)} onChange={event => set(event.target.value)}>
+                        {values.map(choice => (
+                            <option key={choice.value} value={choice.value}>
+                                {choice.label}
+                            </option>
+                        ))}
+                    </select>
+                ) : (
+                    <input type={type === "number" ? "number" : "text"} step="any" min={min} max={max} maxLength={40} value={draft}
+                        onChange={event => setDraft(event.target.value)} onKeyDown={event => { if (event.key === "Enter" && ready) set(typed); }} />
+                )}
+            </label>
+            {typed !== value && (type === "number" || type === "string") ? (
+                <button type="button" className="rl-sidebar-text-button" disabled={!ready} onClick={() => set(typed)}>
+                    Save
+                </button>
+            ) : null}
+            {help ? <p>{help}</p> : null}
+        </li>
+    );
+}
+
+function Settings({ settings, plugin }: { settings: Option[]; plugin: LivingPlayersPlugin }): JSX.Element {
+    return (
+        <>
+            <button type="button" className="rl-sidebar-text-button" onClick={() => plugin.back()}>
+                Back to the list
+            </button>
+            {settings.length ? (
+                <ul className="living-settings">
+                    {settings.map(option => (
+                        <Setting key={`${option.key} ${option.value}`} option={option} set={value => plugin.set(option.key, value)} />
+                    ))}
+                </ul>
+            ) : (
+                <p className="rl-sidebar-panel-copy">Waiting for the server.</p>
+            )}
+        </>
+    );
+}
+
+/** How many there are, the buttons, then the list, one character or the settings. */
 export function LivingPlayersPanel({ plugin }: { plugin: LivingPlayersPlugin }): JSX.Element {
     const subscribe = useCallback((listener: () => void) => plugin.subscribe(listener), [plugin]);
     const getSnapshot = useCallback(() => plugin.getState(), [plugin]);
-    const { status, list, one, said, find } = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+    const { status, list, one, said, find, settings } = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
     const [amount, setAmount] = useState("5");
     const [stopping, setStopping] = useState(false);
     useEffect(() => plugin.opened(), [plugin]);
@@ -111,13 +165,20 @@ export function LivingPlayersPanel({ plugin }: { plugin: LivingPlayersPlugin }):
                         Stop all
                     </button>
                 )}
+                {settings ? null : (
+                    <button type="button" className="rl-sidebar-text-button" onClick={() => plugin.openSettings()}>
+                        Settings
+                    </button>
+                )}
             </div>
             {said ? (
                 <p className="rl-sidebar-panel-copy" role="status">
                     {said}
                 </p>
             ) : null}
-            {one ? (
+            {settings ? (
+                <Settings settings={settings} plugin={plugin} />
+            ) : one ? (
                 <Character one={one} back={() => plugin.back()} />
             ) : (
                 <>

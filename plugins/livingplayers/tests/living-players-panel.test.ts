@@ -97,3 +97,42 @@ test("a message that is not as it should be changes nothing", () => {
     assert.equal(state.accept({ ...one, at: { x: "a" }, recent: "no" }), true);
     assert.deepEqual([state.one!.at, state.one!.recent], [null, []]);
 });
+
+const rows = [
+    { key: "xpRate", label: "Experience rate", help: "Multiplies it.", type: "number", min: 0.1, max: 1000, value: 2 },
+    { key: "quests", label: "Quests", help: "They do quests.", type: "boolean", value: true },
+    { key: "starterSet", label: "Starter set", help: "What they begin with.", type: "enum", values: [{ value: "basic", label: "Basic" }, { value: "none", label: "Nothing" }], value: "none" },
+    { key: "namePrefix", label: "Name prefix", help: "Their names.", type: "string", value: "Living" },
+];
+
+test("the settings open and close, show what each stands at, and a change goes to the server as its own type", async () => {
+    const h = await started();
+    h.tell(status); h.tell(list);
+    h.asked.length = 0;
+    h.plugin.openSettings();
+    assert.deepEqual(h.asked, [{ type: "settings" }]);
+    h.tell({ type: "settings", rows });
+    let html = h.html();
+    for (const part of ["Experience rate", "Multiplies it.", "Quests", "Starter set", "Nothing", "Name prefix", "Back to the list"]) assert.ok(html.includes(part), part);
+    assert.ok(!html.includes("Living 1"), "the list makes room");
+    h.asked.length = 0;
+    h.plugin.set("xpRate", 5); h.plugin.set("quests", false);
+    assert.deepEqual(h.asked, [{ type: "set", key: "xpRate", value: 5 }, { type: "set", key: "quests", value: false }]);
+    h.asked.length = 0;
+    h.plugin.opened()();
+    assert.deepEqual(h.asked, [{ type: "status" }], "no need of the list, and nothing typed is overwritten");
+    h.plugin.back();
+    html = h.html();
+    assert.ok(html.includes("Living 1") && !html.includes("Multiplies it."));
+    h.tell({ type: "settings", rows });
+    assert.ok(!h.html().includes("Multiplies it."), "an answer that comes late does not open them again");
+});
+
+test("a setting that is not as it should be is left out", () => {
+    const state = new LivingPlayersState();
+    state.settings = [];
+    assert.equal(state.accept({ type: "settings" }), false);
+    assert.equal(state.accept({ type: "settings", rows: [null, { key: "a" }, { ...rows[0], value: "2" }, { ...rows[1], value: 1 }, { ...rows[2], values: "x" }, { ...rows[3], type: "json" }, ...rows, ...Array(100).fill(rows[1])] }), true);
+    assert.deepEqual(state.settings.slice(0, 4).map(option => option.key), ["xpRate", "quests", "starterSet", "namePrefix"]);
+    assert.ok(state.settings.length <= 40);
+});

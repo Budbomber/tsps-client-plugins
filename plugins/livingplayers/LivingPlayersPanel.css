@@ -2,8 +2,8 @@
 .living-warning { color: #ffb74d; }
 .living-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .living-buttons label { display: flex; align-items: center; gap: 6px; }
-.living-buttons input { width: 60px; }
-.living-find { width: 100%; box-sizing: border-box; }
+.living-buttons input { width: 44px; padding: 4px; border: 1px solid #555; background: #1e1e1e; color: inherit; font: inherit; }
+.living-find { width: 100%; box-sizing: border-box; padding: 5px 6px; border: 1px solid #555; background: #1e1e1e; color: inherit; font: inherit; }
 .living-list, .living-recent, .living-facts { margin: 0; padding: 0; list-style: none; }
 .living-list button { display: flex; flex-direction: column; width: 100%; padding: 5px 6px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .living-list button:hover, .living-list button:focus-visible { background: rgba(255, 255, 255, 0.08); }

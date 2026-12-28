@@ -82,7 +82,7 @@ export function LivingPlayersPanel({ plugin }: { plugin: LivingPlayersPlugin }):
             ) : null}
             <div className="living-buttons">
                 <label>
-                    How many
+                    Number
                     <input type="number" min={1} max={9999} step={1} value={amount} onChange={event => setAmount(event.target.value)} />
                 </label>
                 <button type="button" className="rl-sidebar-text-button" disabled={!valid} onClick={() => plugin.run("add", amount)}>

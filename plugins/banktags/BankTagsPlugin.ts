@@ -322,7 +322,7 @@ export class BankTagsPlugin extends Plugin implements ClientPlugin, BankTagsServ
             widget,
         };
         let out = entries;
-        if (ctx.componentId === Bankmain.ITEMS && ctx.itemId > 0) out = this.addEditTags(out, ctx.itemId);
+        if (ctx.componentId === Bankmain.ITEMS && ctx.itemId >= 0) out = this.addEditTags(out, ctx.itemId);
         return this.tabInterface.addMenuEntries(out, ctx);
     }
 

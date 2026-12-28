@@ -24,6 +24,7 @@ assert.equal(searchUrl("dragon scimitar"), "https://oldschool.runescape.wiki/?se
 
 // --- A game client, as far as the plugin reads it --------------------------------------------------
 const items: Record<number, any> = {
+    0: { name: "Dwarf remains" },
     1351: { name: "Bronze axe" },
     1352: { name: "Bronze axe", noteTemplate: 799, note: 1351 },
     6512: { name: "null" },
@@ -141,6 +142,11 @@ menuClickListeners.delete(pluginClicks);
 selectWiki();
 assert.equal(click(25, { param1: 149 << 16, itemId: 1352 }), true, "consumed: nothing goes to the server");
 assert.equal(opened.pop(), "https://oldschool.runescape.wiki/w/Special:Lookup?type=item&id=1351&name=Bronze+axe");
+selectWiki();
+assert.equal(click(25, { param1: 149 << 16, itemId: 0 }), true, "id 0 is an item: Dwarf remains");
+assert.equal(opened.pop(), "https://oldschool.runescape.wiki/w/Special:Lookup?type=item&id=0&name=Dwarf+remains");
+selectWiki();
+assert.equal(click(25, { param1: 149 << 16 }), false, "-1: not an item's target op");
 selectWiki();
 assert.equal(click(25, { param1: 149 << 16, itemId: 6512 }), true);
 assert.equal(opened.length, 0, "a UI dummy item without a name opens nothing");

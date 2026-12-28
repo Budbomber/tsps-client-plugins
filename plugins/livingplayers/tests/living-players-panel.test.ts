@@ -15,7 +15,7 @@ const { LivingPlayersPlugin } = require("../game/plugins/livingplayers/LivingPla
 const { LivingPlayersPanel } = require("../game/plugins/livingplayers/LivingPlayersPanel") as typeof import("../game/plugins/livingplayers/LivingPlayersPanel");
 
 const CHANNEL = "living-player-panel";
-const status = { type: "status", total: 40, running: true, playing: 38, most: 100, missing: [] as unknown[], memory: { used: 900, most: 4096 } };
+const status = { type: "status", total: 40, running: true, playing: 38, most: 100, missing: [] as unknown[], memory: 900 };
 const list = { type: "list", from: 25, of: 38, rows: [{ name: "Living 1", doing: "fishing", step: "fish Raw shrimps", total: 40 }] };
 const one = { type: "one", name: "Living 1", doing: "fishing", step: "fish Raw shrimps", why: "food", went: "IN_PROGRESS", goal: "Fishing 20", combat: 3, quests: 2,
     total: 40, at: { x: 3240, y: 3150, z: 0 }, recent: [{ at: 1, text: "fishing 5" }] };
@@ -77,7 +77,7 @@ test("the panel shows the counts, the list, then one character; a name that is m
     const h = await started();
     h.tell(status); h.tell({ ...list, rows: [...list.rows, { name: "<img src=x>", doing: null, step: null, total: null }] });
     let html = h.html();
-    for (const part of ["38", "40 in all", "900 of 4096 MB", "Living 1", "fish Raw shrimps", "26 to 27 of 38", "Stop all"]) assert.ok(html.includes(part), part);
+    for (const part of ["38", "40 in all", "900 MB", "Living 1", "fish Raw shrimps", "26 to 27 of 38", "Stop all"]) assert.ok(html.includes(part), part);
     assert.ok(!html.includes("<img"), "escaped");
     assert.ok(!html.includes("Missing"));
     h.tell({ ...status, missing: ["Quest Helper"], running: false });

@@ -73,7 +73,7 @@ export function LivingPlayersPanel({ plugin }: { plugin: LivingPlayersPlugin }):
             <p className="rl-sidebar-panel-copy">
                 <strong>{status.playing}</strong> playing now, {status.total} in all ({status.running ? "running" : "stopped"}). At most {status.most}.
                 <br />
-                Server memory: {status.memory.used} of {status.memory.most} MB.
+                Server memory: {status.memory} MB.
             </p>
             {status.missing.length ? (
                 <p className="rl-sidebar-panel-copy living-warning" role="alert">

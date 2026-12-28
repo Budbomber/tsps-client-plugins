@@ -1,5 +1,5 @@
 /** What the server's Living Player plugin says, checked before it is shown: it arrives from a server the client does not control. */
-export type Status = { total: number; running: boolean; playing: number; most: number; missing: string[]; memory: { used: number; most: number } };
+export type Status = { total: number; running: boolean; playing: number; most: number; missing: string[]; memory: number };
 export type Row = { name: string; doing: string | null; step: string | null; total: number | null };
 export type Listing = { from: number; of: number; rows: Row[] };
 export type One = Row & {
@@ -44,11 +44,11 @@ export class LivingPlayersState {
                 this.clear();
                 return true;
             case "status": {
-                const memory = record(data.memory), [total, playing, most] = [data.total, data.playing, data.most].map(count);
+                const [total, playing, most] = [data.total, data.playing, data.most].map(count);
                 if (total === undefined || playing === undefined || most === undefined) return false;
                 this.status = { total, playing, most, running: data.running === true,
                     missing: items(data.missing, 8).map(text).filter((entry): entry is string => !!entry),
-                    memory: { used: count(memory?.used) ?? 0, most: count(memory?.most) ?? 0 } };
+                    memory: count(data.memory) ?? 0 };
                 return true;
             }
             case "list": {

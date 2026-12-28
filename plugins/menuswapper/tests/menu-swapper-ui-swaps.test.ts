@@ -5,7 +5,7 @@ import { test } from "node:test";
 
 import { ClientState } from "../game/ClientState";
 import { SWAP_LEFT_CLICK, SWAP_SHIFT_CLICK } from "../game/plugins/menuswapper/menuSwaps";
-import { swapMessage } from "../game/plugins/menuswapper/MenuSwapperPlugin";
+import { MenuSwapperPlugin, swapMessage } from "../game/plugins/menuswapper/MenuSwapperPlugin";
 import type { MenuSwapperPluginConfig } from "../game/plugins/menuswapper/types";
 import { applyUiSwaps, uiSwapKey } from "../game/plugins/menuswapper/uiSwaps";
 import { createPrimaryWidgetActionResolver } from "../game/widgets/input/widgetPrimaryAction";
@@ -121,4 +121,17 @@ test("every option offered becomes the left click it names", () => {
         assert.equal(swapped[0], e.option);
         assert.ok([e.option, "Withdraw-1"].includes(swapped[1]), swapped[1]);
     });
+});
+
+// The plugin itself, so the client's own gate in front of it does not matter here.
+test("the plugin swaps item id 0 (Dwarf remains); -1 is no item", () => {
+    const at = (itemId: number) => `ui:${BANK_ITEMS}_${itemId}`;
+    const plugin = new MenuSwapperPlugin({ load: () => ({ swaps: { [at(0)]: all, [at(-1)]: all } }), save: () => {} });
+    (plugin as any).isEnabled = () => true;
+    const menu: SimpleMenuEntry[] = [{ option: "Withdraw-1", opIndex: 1 }, { option: "Withdraw-All", opIndex: 6 }, { option: "Cancel" }];
+    const top = (itemId: number) => plugin.transformMenuEntries(menu, {
+        surface: "widget", menu: false, widgetId: BANK_ITEMS, childIndex: 3, itemId,
+    })[0].option;
+    assert.equal(top(0), "Withdraw-All");
+    assert.equal(top(-1), "Withdraw-1");
 });

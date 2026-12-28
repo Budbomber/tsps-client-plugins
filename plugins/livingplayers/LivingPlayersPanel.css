@@ -1,0 +1,16 @@
+.living-panel { display: flex; flex-direction: column; gap: 8px; }
+.living-warning { color: #ffb74d; }
+.living-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.living-buttons label { display: flex; align-items: center; gap: 6px; }
+.living-buttons input { width: 60px; }
+.living-find { width: 100%; box-sizing: border-box; }
+.living-list, .living-recent, .living-facts { margin: 0; padding: 0; list-style: none; }
+.living-list button { display: flex; flex-direction: column; width: 100%; padding: 5px 6px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.living-list button:hover, .living-list button:focus-visible { background: rgba(255, 255, 255, 0.08); }
+.living-list span, .living-recent li, .living-facts dd { overflow-wrap: anywhere; }
+.living-list span { opacity: 0.75; }
+.living-name, .living-heading { margin: 0; }
+.living-fact { display: grid; grid-template-columns: 90px 1fr; gap: 6px; padding: 2px 0; }
+.living-fact dt { opacity: 0.75; }
+.living-fact dd { margin: 0; }
+.living-recent li { padding: 2px 0; }

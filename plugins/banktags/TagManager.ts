@@ -22,6 +22,7 @@ export class TagManager {
     ) {}
 
     getTagString(itemId: number, variation: boolean): string {
+        if (variation && this.isUnnegatable(itemId)) return "";
         return this.configManager.getConfiguration(CONFIG_GROUP, ITEM_KEY_PREFIX + this.getItemId(itemId, variation)) ?? "";
     }
 
@@ -31,6 +32,10 @@ export class TagManager {
     }
 
     setTagString(itemId: number, tags: string, variation: boolean): void {
+        if (variation && this.isUnnegatable(itemId)) {
+            this.addTags(itemId, fromCSV(tags), false);
+            return;
+        }
         const key = ITEM_KEY_PREFIX + this.getItemId(itemId, variation);
         if (!tags) this.configManager.unsetConfiguration(CONFIG_GROUP, key);
         else this.configManager.setConfiguration(CONFIG_GROUP, key, tags);
@@ -126,6 +131,14 @@ export class TagManager {
         const tags = this.getTags(itemId, false);
         for (const tag of this.getTags(itemId, true)) tags.add(tag);
         return tags;
+    }
+
+    /**
+     * Id 0 (Dwarf remains) has no negated id, so its variation key would be its own key. It has no
+     * variations: a variation tag given to it is kept as one of its own tags.
+     */
+    private isUnnegatable(itemId: number): boolean {
+        return mapVariation(this.canonicalize(Math.abs(itemId))) === 0;
     }
 
     private getItemId(itemId: number, variation: boolean): number {

@@ -166,7 +166,7 @@ export class WikiPlugin extends Plugin {
                 return this.itemLookup(action.identifier);
             case WIDGET_TARGET:
             case WIDGET_TARGET_ON_WIDGET:
-                return action.itemId > 0 ? this.itemLookup(action.itemId) : null;
+                return action.itemId >= 0 ? this.itemLookup(action.itemId) : null;
             default:
                 return null;
         }
@@ -262,7 +262,7 @@ export class WikiPlugin extends Plugin {
         if (!this.isStarted()) return false;
         // A selection used on an interface item comes as the target op (25) on the item's widget
         // here; the button's own target op is a re-click that deselects it.
-        const itemTarget = action.opcode === WIDGET_TARGET && action.itemId > 0 && !WIKI_ICONS.includes(action.param1);
+        const itemTarget = action.opcode === WIDGET_TARGET && action.itemId >= 0 && !WIKI_ICONS.includes(action.param1);
         if (this.isWikiSelected() && (TARGET_OPCODES.has(action.opcode) || itemTarget)) {
             const lookup = this.lookupFor(action);
             CANCEL_SELECTION_HANDLER();

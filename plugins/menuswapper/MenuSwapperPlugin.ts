@@ -158,7 +158,8 @@ export class MenuSwapperPlugin extends Plugin {
         const config = { ...this.config, enabled: this.isEnabled() };
         const save: SaveSwap = (kind, key, option, name, op, legacyKey) => this.setSwap(kind, key, option, name, op, legacyKey);
         if (context.surface === "widget") {
-            if (!(context.itemId > 0)) return entries;
+            // -1 is no item; 0 is one (Dwarf remains).
+            if (!(context.itemId >= 0)) return entries;
             const isShiftHeld = ClientState.isShiftPressed();
             return applyUiSwaps(entries, { ...context, isShiftHeld, componentId: this.componentId(context.widgetId) }, config, save);
         }

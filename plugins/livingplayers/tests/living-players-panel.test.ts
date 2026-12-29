@@ -77,13 +77,13 @@ test("the panel shows the counts, the list, then one character; a name that is m
     const h = await started();
     h.tell(status); h.tell({ ...list, rows: [...list.rows, { name: "<img src=x>", doing: null, step: null, total: null }] });
     let html = h.html();
-    for (const part of ["38", "40 in all", "900 MB", "Living 1", "fish Raw shrimps", "26 to 27 of 38", "Stop all"]) assert.ok(html.includes(part), part);
+    for (const part of ["38", "38 playing", "100 at most", "40 in all", "900 MB", "Living 1", "fish Raw shrimps", "26 to 27 of 38", "Stop all"]) assert.ok(html.includes(part), part);
     assert.ok(!html.includes("<img"), "escaped");
     assert.ok(!html.includes("Missing"));
     h.tell({ ...status, missing: ["Quest Helper"], running: false });
     h.tell(one);
     html = h.html();
-    for (const part of ["Missing: Quest Helper", "Start all", "Fishing 20", "in progress", "3240, 3150, 0", "fishing 5", "Back to the list"]) assert.ok(html.includes(part), part);
+    for (const part of ["Missing: Quest Helper", "stopped", "Fishing 20", "in progress", "3240, 3150, 0", "fishing 5", "Back to the list"]) assert.ok(html.includes(part), part);
     h.tell({ type: "gone", name: "Living 1" });
     assert.ok(h.html().includes("Living 1 is not playing now."));
 });
@@ -113,7 +113,7 @@ test("the settings open and close, show what each stands at, and a change goes t
     assert.deepEqual(h.asked, [{ type: "settings" }]);
     h.tell({ type: "settings", rows });
     let html = h.html();
-    for (const part of ["Experience rate", "Multiplies it.", "Quests", "Starter set", "Nothing", "Name prefix", "Back to the list"]) assert.ok(html.includes(part), part);
+    for (const part of ["Experience rate", "Multiplies it.", "Quests", "Starter set", "Nothing", "Name prefix", `role="switch"`]) assert.ok(html.includes(part), part);
     assert.ok(!html.includes("Living 1"), "the list makes room");
     h.asked.length = 0;
     h.plugin.set("xpRate", 5); h.plugin.set("quests", false);

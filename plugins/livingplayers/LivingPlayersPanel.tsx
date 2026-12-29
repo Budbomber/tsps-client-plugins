@@ -19,7 +19,7 @@ function PeopleIcon({ label }: { label: string }): JSX.Element {
 
 const fact = (label: string, value: string | number | null) =>
     value === null || value === "" ? null : (
-        <div className="living-fact">
+        <div>
             <dt>{label}</dt>
             <dd>{value}</dd>
         </div>
@@ -28,24 +28,28 @@ const fact = (label: string, value: string | number | null) =>
 function Character({ one, back }: { one: One; back: () => void }): JSX.Element {
     return (
         <>
-            <button type="button" className="rl-sidebar-text-button" onClick={back}>
+            <button type="button" className="living-back" onClick={back}>
                 Back to the list
             </button>
-            <h3 className="living-name">{one.name}</h3>
+            <div className="living-now">
+                <h3>{one.name}</h3>
+                <p>{one.step ?? one.doing ?? "Just logged in"}</p>
+            </div>
+            <dl className="living-levels">
+                {fact("Combat", one.combat)}
+                {fact("Total level", one.total)}
+                {fact("Quests", one.quests)}
+            </dl>
             <dl className="living-facts">
                 {fact("Doing", one.doing)}
-                {fact("Now", one.step)}
                 {fact("Why", one.why)}
                 {fact("Goal", one.goal)}
                 {fact("Last step", one.went && one.went.toLowerCase().replace(/_/g, " "))}
-                {fact("Combat level", one.combat)}
-                {fact("Total level", one.total)}
-                {fact("Quests done", one.quests)}
                 {fact("At", one.at && `${one.at.x}, ${one.at.y}, ${one.at.z}`)}
             </dl>
             {one.recent.length ? (
                 <>
-                    <h4 className="living-heading">Lately</h4>
+                    <h4>Lately</h4>
                     <ul className="living-recent">
                         {one.recent.map((entry, index) => (
                             <li key={index}>{entry.text}</li>
@@ -63,12 +67,13 @@ function Setting({ option, set }: { option: Option; set: (value: Value) => void 
     const [draft, setDraft] = useState(String(value));
     const typed = type === "number" ? Number(draft) : draft.trim();
     const ready = draft.trim() !== "" && typed !== value && (typeof typed !== "number" || (typed >= (min ?? -Infinity) && typed <= (max ?? Infinity)));
+    const outside = typeof typed === "number" && typed !== value && !ready;
     return (
         <li>
             <label>
-                <strong>{label}</strong>
+                <span>{label}</span>
                 {type === "boolean" ? (
-                    <input type="checkbox" checked={value === true} onChange={event => set(event.target.checked)} />
+                    <input type="checkbox" role="switch" checked={value === true} onChange={event => set(event.target.checked)} />
                 ) : type === "enum" ? (
                     <select value={String(value)} onChange={event => set(event.target.value)}>
                         {values.map(choice => (
@@ -82,36 +87,40 @@ function Setting({ option, set }: { option: Option; set: (value: Value) => void 
                         onChange={event => setDraft(event.target.value)} onKeyDown={event => { if (event.key === "Enter" && ready) set(typed); }} />
                 )}
             </label>
-            {typed !== value && (type === "number" || type === "string") ? (
-                <button type="button" className="rl-sidebar-text-button" disabled={!ready} onClick={() => set(typed)}>
-                    Save
-                </button>
-            ) : null}
             {help ? <p>{help}</p> : null}
+            {outside && min !== undefined && max !== undefined ? <p className="living-warning">From {min} to {max}.</p> : null}
+            {typed !== value && (type === "number" || type === "string") ? (
+                <div className="living-buttons">
+                    <button type="button" className="living-main" disabled={!ready} onClick={() => set(typed)}>
+                        Save
+                    </button>
+                    <button type="button" onClick={() => setDraft(String(value))}>
+                        Undo
+                    </button>
+                </div>
+            ) : null}
         </li>
     );
 }
 
+/** What takes a value, then what is switched on or off. */
 function Settings({ settings, plugin }: { settings: Option[]; plugin: LivingPlayersPlugin }): JSX.Element {
+    if (!settings.length) return <p className="living-quiet">Waiting for the server.</p>;
+    const switches = settings.filter(option => option.type === "boolean"), valued = settings.filter(option => option.type !== "boolean");
     return (
         <>
-            <button type="button" className="rl-sidebar-text-button" onClick={() => plugin.back()}>
-                Back to the list
-            </button>
-            {settings.length ? (
-                <ul className="living-settings">
-                    {settings.map(option => (
+            {[valued, switches].map((group, index) => group.length ? (
+                <ul className="living-settings" key={index}>
+                    {group.map(option => (
                         <Setting key={`${option.key} ${option.value}`} option={option} set={value => plugin.set(option.key, value)} />
                     ))}
                 </ul>
-            ) : (
-                <p className="rl-sidebar-panel-copy">Waiting for the server.</p>
-            )}
+            ) : null)}
         </>
     );
 }
 
-/** How many there are, the buttons, then the list, one character or the settings. */
+/** How many play, then the list, one character or the settings. */
 export function LivingPlayersPanel({ plugin }: { plugin: LivingPlayersPlugin }): JSX.Element {
     const subscribe = useCallback((listener: () => void) => plugin.subscribe(listener), [plugin]);
     const getSnapshot = useCallback(() => plugin.getState(), [plugin]);
@@ -124,55 +133,31 @@ export function LivingPlayersPanel({ plugin }: { plugin: LivingPlayersPlugin }):
     const last = list ? list.from + list.rows.length : 0;
     return (
         <div className="rl-sidebar-panel-content rl-sidebar-scrollable living-panel">
-            <p className="rl-sidebar-panel-copy">
-                <strong>{status.playing}</strong> playing now, {status.total} in all ({status.running ? "running" : "stopped"}). At most {status.most}.
-                <br />
-                Server memory: {status.memory} MB.
-            </p>
+            <div className="living-status">
+                <div className="living-count">
+                    <strong>{status.playing} playing</strong>
+                    <span>{status.most} at most</span>
+                </div>
+                <progress value={status.playing} max={Math.max(status.most, 1)} aria-label="Playing, of the most there can be" />
+                <p className="living-quiet">
+                    {status.total} in all, {status.running ? "running" : "stopped"}. Server memory {status.memory} MB.
+                </p>
+            </div>
             {status.missing.length ? (
-                <p className="rl-sidebar-panel-copy living-warning" role="alert">
+                <p className="living-notice living-warning" role="alert">
                     Missing: {status.missing.join(", ")}.
                 </p>
             ) : null}
-            <div className="living-buttons">
-                <label>
-                    Number
-                    <input type="number" min={1} max={9999} step={1} value={amount} onChange={event => setAmount(event.target.value)} />
-                </label>
-                <button type="button" className="rl-sidebar-text-button" disabled={!valid} onClick={() => plugin.run("add", amount)}>
-                    Add
+            <div className="living-views">
+                <button type="button" aria-pressed={!settings} onClick={() => plugin.back()}>
+                    Players
                 </button>
-                <button type="button" className="rl-sidebar-text-button" disabled={!valid || !status.total} onClick={() => plugin.run("remove", amount)}>
-                    Remove
+                <button type="button" aria-pressed={!!settings} onClick={() => { if (!settings) plugin.openSettings(); }}>
+                    Settings
                 </button>
-            </div>
-            <div className="living-buttons">
-                {!status.running ? (
-                    <button type="button" className="rl-sidebar-text-button" disabled={!status.total} onClick={() => plugin.run("start")}>
-                        Start all
-                    </button>
-                ) : stopping ? (
-                    <>
-                        <button type="button" className="rl-sidebar-text-button" onClick={() => { setStopping(false); plugin.run("stop"); }}>
-                            Log out all {status.total}
-                        </button>
-                        <button type="button" className="rl-sidebar-text-button" onClick={() => setStopping(false)}>
-                            Keep them
-                        </button>
-                    </>
-                ) : (
-                    <button type="button" className="rl-sidebar-text-button" onClick={() => setStopping(true)}>
-                        Stop all
-                    </button>
-                )}
-                {settings ? null : (
-                    <button type="button" className="rl-sidebar-text-button" onClick={() => plugin.openSettings()}>
-                        Settings
-                    </button>
-                )}
             </div>
             {said ? (
-                <p className="rl-sidebar-panel-copy" role="status">
+                <p className="living-notice" role="status">
                     {said}
                 </p>
             ) : null}
@@ -182,32 +167,63 @@ export function LivingPlayersPanel({ plugin }: { plugin: LivingPlayersPlugin }):
                 <Character one={one} back={() => plugin.back()} />
             ) : (
                 <>
+                    <div className="living-buttons">
+                        <input type="number" min={1} max={9999} step={1} value={amount} aria-label="How many to add or remove" onChange={event => setAmount(event.target.value)} />
+                        <button type="button" className="living-main" disabled={!valid} onClick={() => plugin.run("add", amount)}>
+                            Add
+                        </button>
+                        <button type="button" disabled={!valid || !status.total} onClick={() => plugin.run("remove", amount)}>
+                            Remove
+                        </button>
+                    </div>
+                    <div className="living-buttons">
+                        {!status.running ? (
+                            <button type="button" disabled={!status.total} onClick={() => plugin.run("start")}>
+                                Start all
+                            </button>
+                        ) : stopping ? (
+                            <>
+                                <button type="button" className="living-stop" onClick={() => { setStopping(false); plugin.run("stop"); }}>
+                                    Log out all {status.total}
+                                </button>
+                                <button type="button" onClick={() => setStopping(false)}>
+                                    Keep them
+                                </button>
+                            </>
+                        ) : (
+                            <button type="button" onClick={() => setStopping(true)}>
+                                Stop all
+                            </button>
+                        )}
+                    </div>
                     <input className="living-find" type="search" value={find} maxLength={20} placeholder="Find by name" aria-label="Find by name"
                         onChange={event => plugin.find(event.target.value)} />
-                    <ul className="living-list">
-                        {list?.rows.map(row => (
-                            <li key={row.name}>
-                                <button type="button" onClick={() => plugin.show(row.name)}>
-                                    <strong>{row.name}</strong>
-                                    <span>{row.step ?? row.doing ?? "Just logged in"}</span>
-                                </button>
-                            </li>
-                        ))}
-                    </ul>
                     {list && list.of > 0 ? (
-                        <div className="living-buttons">
-                            <button type="button" className="rl-sidebar-text-button" disabled={list.from === 0} onClick={() => plugin.page(list.from - PAGE)}>
-                                Previous
-                            </button>
-                            <span>
-                                {list.from + 1} to {last} of {list.of}
-                            </span>
-                            <button type="button" className="rl-sidebar-text-button" disabled={last >= list.of} onClick={() => plugin.page(list.from + PAGE)}>
-                                Next
-                            </button>
-                        </div>
+                        <>
+                            <ul className="living-list">
+                                {list.rows.map(row => (
+                                    <li key={row.name}>
+                                        <button type="button" onClick={() => plugin.show(row.name)}>
+                                            <strong>{row.name}</strong>
+                                            <span>{row.step ?? row.doing ?? "Just logged in"}</span>
+                                        </button>
+                                    </li>
+                                ))}
+                            </ul>
+                            <div className="living-pages">
+                                <button type="button" disabled={list.from === 0} onClick={() => plugin.page(list.from - PAGE)}>
+                                    Previous
+                                </button>
+                                <span>
+                                    {list.from + 1} to {last} of {list.of}
+                                </span>
+                                <button type="button" disabled={last >= list.of} onClick={() => plugin.page(list.from + PAGE)}>
+                                    Next
+                                </button>
+                            </div>
+                        </>
                     ) : (
-                        <p className="rl-sidebar-panel-copy">{find ? "Nobody by that name is playing." : "Nobody is playing."}</p>
+                        <p className="living-quiet">{find ? "Nobody by that name is playing." : "Nobody is playing."}</p>
                     )}
                 </>
             )}

@@ -128,6 +128,22 @@ test("the settings open and close, show what each stands at, and a change goes t
     assert.ok(!h.html().includes("Multiplies it."), "an answer that comes late does not open them again");
 });
 
+test("the settings stand under the server's headings, a long row of switches side by side and without help", async () => {
+    const h = await started();
+    h.tell(status);
+    h.plugin.openSettings();
+    const skills = Array.from({ length: 18 }, (_, i) => ({ key: "train" + i, label: "Skill " + i, help: "They train it.", type: "boolean", value: i !== 3, group: "Skills they may train" }));
+    h.tell({ type: "settings", rows: [{ ...rows[0], group: "The server" }, { ...rows[1], group: "What they may do" }, ...skills] });
+    const html = h.html(), at = (part: string) => html.indexOf(part);
+    assert.ok(at("The server") >= 0 && at("The server") < at("What they may do") && at("What they may do") < at("Skills they may train") && at("Skills they may train") < at("Skill 0"));
+    assert.equal(html.split("living-switches").length, 2, "only the long one");
+    assert.ok(html.includes("They do quests.") && !html.includes("They train it."));
+    assert.equal(html.split(`role="switch"`).length - 1, 19);
+    assert.equal(html.split(`checked=""`).length - 1, 18, "the one that is off shows it");
+    h.tell({ type: "settings", rows });
+    assert.ok(h.html().includes("Quests") && !h.html().includes("<h4></h4>"), "an older server sends no headings");
+});
+
 test("a setting that is not as it should be is left out", () => {
     const state = new LivingPlayersState();
     state.settings = [];

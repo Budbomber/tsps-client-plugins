@@ -9,7 +9,7 @@ players, there is no button.
 
 While the panel is open it asks the server again every five seconds. Its messages go only to the server you are logged
 in to: the number typed, part of a name typed in the search box, the character chosen, or a setting you change. No external service is used.
-**Settings** shows the server plugin's own settings, such as the experience rate, the starter set and whether they do quests. A change is checked and saved by the server, and
+**Settings** shows the server plugin's own settings, such as the experience rate and the starter set, and switches for what the characters may do: quests, combat, the Wilderness, the Grand Exchange and each skill. A change is checked and saved by the server, and
 counts without a restart.
 
 Icon: drawn for this plugin.

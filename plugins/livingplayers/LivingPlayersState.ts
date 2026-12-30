@@ -7,9 +7,9 @@ export type One = Row & {
     at: { x: number; y: number; z: number } | null; recent: { at: number; text: string }[];
 };
 export type Value = string | number | boolean;
-/** A setting of the server plugin: `values` are the choices of an "enum". */
+/** A setting of the server plugin: `values` are the choices of an "enum", `group` the heading it stands under. */
 export type Option = {
-    key: string; label: string; help: string | null; type: "number" | "boolean" | "string" | "enum"; value: Value;
+    key: string; label: string; help: string | null; group: string | null; type: "number" | "boolean" | "string" | "enum"; value: Value;
     min?: number; max?: number; values: { value: string; label: string }[];
 };
 /** Requests, as the server plugin reads them. */
@@ -38,7 +38,7 @@ function readOption(value: unknown): Option | undefined {
     });
     if (type === "enum" && !values.length) return undefined;
     const limit = (end: unknown) => (typeof end === "number" && Number.isFinite(end) ? end : undefined);
-    return { key, label, help: text(option.help), type, value: option.value as Value, min: limit(option.min), max: limit(option.max), values };
+    return { key, label, help: text(option.help), group: text(option.group), type, value: option.value as Value, min: limit(option.min), max: limit(option.max), values };
 }
 
 export class LivingPlayersState {

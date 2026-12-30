@@ -103,19 +103,29 @@ function Setting({ option, set }: { option: Option; set: (value: Value) => void 
     );
 }
 
-/** What takes a value, then what is switched on or off. */
+/** More switches than this under one heading stand side by side, without their help. */
+const SIDE_BY_SIDE = 8;
+
+/** The settings under the server's own headings; in each, what takes a value comes before what is switched on or off. */
 function Settings({ settings, plugin }: { settings: Option[]; plugin: LivingPlayersPlugin }): JSX.Element {
     if (!settings.length) return <p className="living-quiet">Waiting for the server.</p>;
-    const switches = settings.filter(option => option.type === "boolean"), valued = settings.filter(option => option.type !== "boolean");
     return (
         <>
-            {[valued, switches].map((group, index) => group.length ? (
-                <ul className="living-settings" key={index}>
-                    {group.map(option => (
-                        <Setting key={`${option.key} ${option.value}`} option={option} set={value => plugin.set(option.key, value)} />
-                    ))}
-                </ul>
-            ) : null)}
+            {[...new Set(settings.map(option => option.group))].map(group => {
+                const all = settings.filter(option => option.group === group), switches = all.filter(option => option.type === "boolean");
+                const small = switches.length === all.length && all.length > SIDE_BY_SIDE;
+                return (
+                    <section className="living-group" key={group ?? ""}>
+                        {group ? <h4>{group}</h4> : null}
+                        <ul className={small ? "living-settings living-switches" : "living-settings"}>
+                            {[...all.filter(option => option.type !== "boolean"), ...switches].map(option => (
+                                <Setting key={`${option.key} ${option.value}`} option={small ? { ...option, help: null } : option}
+                                    set={value => plugin.set(option.key, value)} />
+                            ))}
+                        </ul>
+                    </section>
+                );
+            })}
         </>
     );
 }

@@ -113,6 +113,10 @@
     transition: background-position 0.12s ease-out, background-color 0.12s ease-out;
 }
 .living-panel .living-settings input[type="checkbox"]:checked { background-color: #5b7d2c; background-image: radial-gradient(circle, #ffffff 6px, transparent 6.5px); background-position: 14px 0; }
+.living-group { display: flex; flex-direction: column; gap: 6px; }
+.living-panel .living-switches { display: grid; grid-template-columns: 1fr 1fr; column-gap: 14px; padding: 5px 10px; }
+.living-panel .living-switches li { min-width: 0; padding: 5px 0; border: 0; }
+.living-panel .living-switches label > span { min-width: 0; overflow: hidden; font-family: var(--rl-font-small); text-overflow: ellipsis; }
 
 @media (hover: none) {
     .living-panel :is(button, input:not([type="checkbox"]), select) { min-height: 36px; }

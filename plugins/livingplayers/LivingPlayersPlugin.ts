@@ -80,16 +80,17 @@ export class LivingPlayersPlugin extends Plugin {
         this.page(0);
     }
     show(name: string): void {
+        this.state.chosen = name;
         this.ask({ type: "one", name });
     }
     back(): void {
-        this.state.one = this.state.settings = this.state.said = undefined;
+        this.state.one = this.state.chosen = this.state.settings = this.state.said = undefined;
         this.publish();
         if (!this.state.list) this.page(0);
     }
     openSettings(): void {
         this.state.settings = [];
-        this.state.said = undefined;
+        this.state.one = this.state.chosen = this.state.said = undefined;
         this.publish();
         this.ask({ type: "settings" });
     }
@@ -104,7 +105,7 @@ export class LivingPlayersPlugin extends Plugin {
     private refresh(): void {
         this.ask({ type: "status" });
         if (this.state.settings) return;
-        if (this.state.one) this.show(this.state.one.name);
+        if (this.state.chosen) this.show(this.state.chosen);
         else this.page(this.state.list?.from ?? 0);
     }
     private ask(data: Request): void {

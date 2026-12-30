@@ -81,11 +81,40 @@ test("the panel shows the counts, the list, then one character; a name that is m
     assert.ok(!html.includes("<img"), "escaped");
     assert.ok(!html.includes("Missing"));
     h.tell({ ...status, missing: ["Quest Helper"], running: false });
+    h.plugin.show("Living 1");
     h.tell(one);
     html = h.html();
     for (const part of ["Missing: Quest Helper", "stopped", "Fishing 20", "in progress", "3240, 3150, 0", "fishing 5", "Back to the list"]) assert.ok(html.includes(part), part);
     h.tell({ type: "gone", name: "Living 1" });
     assert.ok(h.html().includes("Living 1 is not playing now."));
+});
+
+test("an answer about a character nobody is looking at any more changes nothing", async () => {
+    const h = await started();
+    const leave: Record<string, () => void> = {
+        "back to the list": () => h.plugin.back(),
+        "to the settings": () => h.plugin.openSettings(),
+        "to another character": () => h.plugin.show("Living 2"),
+        "to the login screen": () => { h.state(GameState.LOGIN_SCREEN); h.tell(status); },
+    };
+    for (const [where, go] of Object.entries(leave)) {
+        h.tell(status); h.tell(list);
+        h.plugin.show("Living 1"); h.tell(one);
+        assert.equal(h.plugin.getState().one?.name, "Living 1", where);
+        h.plugin.opened()(); // the refresh asks again, and its answer is still on its way
+        go();
+        const before = h.plugin.getState().one;
+        h.tell(one);
+        assert.equal(h.plugin.getState().one, before, where);
+        h.tell({ type: "gone", name: "Living 1" });
+        assert.equal(h.plugin.getState().said, undefined, where);
+        h.plugin.back();
+    }
+    h.plugin.show("Living 1"); h.tell({ type: "gone", name: "Living 1" });
+    assert.equal(h.plugin.getState().said, "Living 1 is not playing now.");
+    h.asked.length = 0;
+    h.plugin.opened()();
+    assert.deepEqual(h.asked.map(({ type }) => type), ["status", "list"], "one that is gone is not asked for again");
 });
 
 test("a message that is not as it should be changes nothing", () => {
@@ -94,6 +123,7 @@ test("a message that is not as it should be changes nothing", () => {
     assert.equal(state.status, undefined);
     assert.equal(state.accept({ type: "list", from: 0, of: 1e6, rows: [null, { name: 4 }, ...Array(500).fill(list.rows[0])] }), true);
     assert.ok(state.list!.rows.length <= 25);
+    state.chosen = "Living 1";
     assert.equal(state.accept({ ...one, at: { x: "a" }, recent: "no" }), true);
     assert.deepEqual([state.one!.at, state.one!.recent], [null, []]);
 });

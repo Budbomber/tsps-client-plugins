@@ -46,6 +46,8 @@ export class LivingPlayersState {
     status?: Status;
     list?: Listing;
     one?: One;
+    /** The character that was asked for: an answer about any other comes too late and is left out. */
+    chosen?: string;
     /** Defined while the settings are open: empty until the server has sent them. */
     settings?: Option[];
     /** What the last button or a missing character had to say. */
@@ -53,7 +55,7 @@ export class LivingPlayersState {
     find = "";
 
     clear(): void {
-        this.status = this.list = this.one = this.said = this.settings = undefined;
+        this.status = this.list = this.one = this.chosen = this.said = this.settings = undefined;
         this.find = "";
     }
 
@@ -81,7 +83,7 @@ export class LivingPlayersState {
             }
             case "one": {
                 const row = readRow(data), at = record(data.at);
-                if (!row) return false;
+                if (!row || row.name !== this.chosen) return false;
                 const [x, y, z] = [at?.x, at?.y, at?.z].map(count);
                 this.one = { ...row, why: text(data.why), went: text(data.went), goal: text(data.goal), combat: count(data.combat) ?? null,
                     quests: count(data.quests) ?? null, at: x === undefined || y === undefined ? null : { x, y, z: z ?? 0 },
@@ -96,8 +98,9 @@ export class LivingPlayersState {
                 this.settings = items(data.rows, 40).map(readOption).filter((option): option is Option => !!option);
                 return true;
             case "gone":
-                this.said = `${text(data.name) ?? "That character"} is not playing now.`;
-                this.one = undefined;
+                if (!this.chosen || text(data.name) !== this.chosen) return false;
+                this.said = `${this.chosen} is not playing now.`;
+                this.one = this.chosen = undefined;
                 return true;
             case "said":
                 this.said = text(data.text) ?? undefined;

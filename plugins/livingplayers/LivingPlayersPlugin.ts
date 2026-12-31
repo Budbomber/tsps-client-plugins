@@ -19,7 +19,7 @@ const REFRESH_MS = 5000;
 export class LivingPlayersPlugin extends Plugin {
     static descriptor: PluginDescriptor = {
         name: "Living Player Panel",
-        description: "For server administrators: see what the server's Living Players are doing, and add, remove, start or stop them, and change their settings.",
+        description: "For server administrators: see what the server's Living Players are doing, add, remove, start or stop them, and look up their settings.",
         tags: ["admin", "bots", "living players"],
         enabledByDefault: false,
         configKey: "livingplayersplugin",

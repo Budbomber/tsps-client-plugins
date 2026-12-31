@@ -129,13 +129,13 @@ test("a message that is not as it should be changes nothing", () => {
 });
 
 const rows = [
-    { key: "xpRate", label: "Experience rate", help: "Multiplies it.", type: "number", min: 0.1, max: 1000, value: 2 },
+    { key: "maxPlayers", label: "Most at once", help: "How many may play.", type: "number", min: 1, max: 2000, value: 137 },
     { key: "quests", label: "Quests", help: "They do quests.", type: "boolean", value: true },
     { key: "starterSet", label: "Starter set", help: "What they begin with.", type: "enum", values: [{ value: "basic", label: "Basic" }, { value: "none", label: "Nothing" }], value: "none" },
     { key: "namePrefix", label: "Name prefix", help: "Their names.", type: "string", value: "Living" },
 ];
 
-test("the settings open and close, show what each stands at, and a change goes to the server as its own type", async () => {
+test("the settings open and close, show what each stands at and offer nothing to change", async () => {
     const h = await started();
     h.tell(status); h.tell(list);
     h.asked.length = 0;
@@ -143,19 +143,17 @@ test("the settings open and close, show what each stands at, and a change goes t
     assert.deepEqual(h.asked, [{ type: "settings" }]);
     h.tell({ type: "settings", rows });
     let html = h.html();
-    for (const part of ["Experience rate", "Multiplies it.", "Quests", "Starter set", "Nothing", "Name prefix", `role="switch"`]) assert.ok(html.includes(part), part);
+    for (const part of ["Most at once", "How many may play.", "137", "Quests", ">On<", "Starter set", "Nothing", "Name prefix", "Plugins panel"]) assert.ok(html.includes(part), part);
     assert.ok(!html.includes("Living 1"), "the list makes room");
-    h.asked.length = 0;
-    h.plugin.set("xpRate", 5); h.plugin.set("quests", false);
-    assert.deepEqual(h.asked, [{ type: "set", key: "xpRate", value: 5 }, { type: "set", key: "quests", value: false }]);
+    assert.ok(!/<(input|select)/.test(html), "nothing to change here");
     h.asked.length = 0;
     h.plugin.opened()();
-    assert.deepEqual(h.asked, [{ type: "status" }], "no need of the list, and nothing typed is overwritten");
+    assert.deepEqual(h.asked, [{ type: "status" }], "no need of the list");
     h.plugin.back();
     html = h.html();
-    assert.ok(html.includes("Living 1") && !html.includes("Multiplies it."));
+    assert.ok(html.includes("Living 1") && !html.includes("How many may play."));
     h.tell({ type: "settings", rows });
-    assert.ok(!h.html().includes("Multiplies it."), "an answer that comes late does not open them again");
+    assert.ok(!h.html().includes("How many may play."), "an answer that comes late does not open them again");
 });
 
 test("the settings stand under the server's headings, a long row of switches side by side and without help", async () => {
@@ -168,8 +166,8 @@ test("the settings stand under the server's headings, a long row of switches sid
     assert.ok(at("The server") >= 0 && at("The server") < at("What they may do") && at("What they may do") < at("Skills they may train") && at("Skills they may train") < at("Skill 0"));
     assert.equal(html.split("living-switches").length, 2, "only the long one");
     assert.ok(html.includes("They do quests.") && !html.includes("They train it."));
-    assert.equal(html.split(`role="switch"`).length - 1, 19);
-    assert.equal(html.split(`checked=""`).length - 1, 18, "the one that is off shows it");
+    assert.equal(html.split(">On<").length - 1, 18);
+    assert.equal(html.split(">Off<").length - 1, 1, "the one that is off shows it");
     h.tell({ type: "settings", rows });
     assert.ok(h.html().includes("Quests") && !h.html().includes("<h4></h4>"), "an older server sends no headings");
 });
@@ -179,6 +177,6 @@ test("a setting that is not as it should be is left out", () => {
     state.settings = [];
     assert.equal(state.accept({ type: "settings" }), false);
     assert.equal(state.accept({ type: "settings", rows: [null, { key: "a" }, { ...rows[0], value: "2" }, { ...rows[1], value: 1 }, { ...rows[2], values: "x" }, { ...rows[3], type: "json" }, ...rows, ...Array(100).fill(rows[1])] }), true);
-    assert.deepEqual(state.settings.slice(0, 4).map(option => option.key), ["xpRate", "quests", "starterSet", "namePrefix"]);
+    assert.deepEqual(state.settings.slice(0, 4).map(option => option.key), ["maxPlayers", "quests", "starterSet", "namePrefix"]);
     assert.ok(state.settings.length <= 40);
 });

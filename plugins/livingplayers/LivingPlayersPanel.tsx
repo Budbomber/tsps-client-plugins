@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { NavigationButton } from "@runelite/client/ui/NavigationButton";
 import type { LivingPlayersPlugin } from "./LivingPlayersPlugin";
-import { PAGE, type One, type Option, type Value } from "./LivingPlayersState";
+import { PAGE, type One, type Option } from "./LivingPlayersState";
 import "./LivingPlayersPanel.css";
 
 function PeopleIcon({ label }: { label: string }): JSX.Element {
@@ -61,44 +61,17 @@ function Character({ one, back }: { one: One; back: () => void }): JSX.Element {
     );
 }
 
-/** One setting. A switch or a choice is sent when it is made; a number or a text when it is saved. */
-function Setting({ option, set }: { option: Option; set: (value: Value) => void }): JSX.Element {
-    const { type, value, label, help, min, max, values } = option;
-    const [draft, setDraft] = useState(String(value));
-    const typed = type === "number" ? Number(draft) : draft.trim();
-    const ready = draft.trim() !== "" && typed !== value && (typeof typed !== "number" || (typed >= (min ?? -Infinity) && typed <= (max ?? Infinity)));
-    const outside = typeof typed === "number" && typed !== value && !ready;
+/** One setting as it stands. The server's own Plugins panel changes it. */
+function Setting({ option }: { option: Option }): JSX.Element {
+    const { type, value, label, help, values } = option;
+    const shown = type === "boolean" ? (value ? "On" : "Off") : (values.find(choice => choice.value === value)?.label ?? String(value));
     return (
         <li>
-            <label>
+            <div className="living-setting">
                 <span>{label}</span>
-                {type === "boolean" ? (
-                    <input type="checkbox" role="switch" checked={value === true} onChange={event => set(event.target.checked)} />
-                ) : type === "enum" ? (
-                    <select value={String(value)} onChange={event => set(event.target.value)}>
-                        {values.map(choice => (
-                            <option key={choice.value} value={choice.value}>
-                                {choice.label}
-                            </option>
-                        ))}
-                    </select>
-                ) : (
-                    <input type={type === "number" ? "number" : "text"} step="any" min={min} max={max} maxLength={40} value={draft}
-                        onChange={event => setDraft(event.target.value)} onKeyDown={event => { if (event.key === "Enter" && ready) set(typed); }} />
-                )}
-            </label>
+                <strong className={value === false ? "living-off" : undefined}>{shown}</strong>
+            </div>
             {help ? <p>{help}</p> : null}
-            {outside && min !== undefined && max !== undefined ? <p className="living-warning">From {min} to {max}.</p> : null}
-            {typed !== value && (type === "number" || type === "string") ? (
-                <div className="living-buttons">
-                    <button type="button" className="living-main" disabled={!ready} onClick={() => set(typed)}>
-                        Save
-                    </button>
-                    <button type="button" onClick={() => setDraft(String(value))}>
-                        Undo
-                    </button>
-                </div>
-            ) : null}
         </li>
     );
 }
@@ -107,10 +80,11 @@ function Setting({ option, set }: { option: Option; set: (value: Value) => void 
 const SIDE_BY_SIDE = 8;
 
 /** The settings under the server's own headings; in each, what takes a value comes before what is switched on or off. */
-function Settings({ settings, plugin }: { settings: Option[]; plugin: LivingPlayersPlugin }): JSX.Element {
+function Settings({ settings }: { settings: Option[] }): JSX.Element {
     if (!settings.length) return <p className="living-quiet">Waiting for the server.</p>;
     return (
         <>
+            <p className="living-quiet">Change these in the server's Plugins panel. They count after a restart.</p>
             {[...new Set(settings.map(option => option.group))].map(group => {
                 const all = settings.filter(option => option.group === group), switches = all.filter(option => option.type === "boolean");
                 const small = switches.length === all.length && all.length > SIDE_BY_SIDE;
@@ -119,8 +93,7 @@ function Settings({ settings, plugin }: { settings: Option[]; plugin: LivingPlay
                         {group ? <h4>{group}</h4> : null}
                         <ul className={small ? "living-settings living-switches" : "living-settings"}>
                             {[...all.filter(option => option.type !== "boolean"), ...switches].map(option => (
-                                <Setting key={`${option.key} ${option.value}`} option={small ? { ...option, help: null } : option}
-                                    set={value => plugin.set(option.key, value)} />
+                                <Setting key={option.key} option={small ? { ...option, help: null } : option} />
                             ))}
                         </ul>
                     </section>
@@ -172,7 +145,7 @@ export function LivingPlayersPanel({ plugin }: { plugin: LivingPlayersPlugin }):
                 </p>
             ) : null}
             {settings ? (
-                <Settings settings={settings} plugin={plugin} />
+                <Settings settings={settings} />
             ) : one ? (
                 <Character one={one} back={() => plugin.back()} />
             ) : (

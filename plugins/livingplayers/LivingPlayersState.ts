@@ -6,15 +6,15 @@ export type One = Row & {
     why: string | null; went: string | null; goal: string | null; combat: number | null; quests: number | null;
     at: { x: number; y: number; z: number } | null; recent: { at: number; text: string }[];
 };
-export type Value = string | number | boolean;
+type Value = string | number | boolean;
 /** A setting of the server plugin: `values` are the choices of an "enum", `group` the heading it stands under. */
 export type Option = {
     key: string; label: string; help: string | null; group: string | null; type: "number" | "boolean" | "string" | "enum"; value: Value;
-    min?: number; max?: number; values: { value: string; label: string }[];
+    values: { value: string; label: string }[];
 };
 /** Requests, as the server plugin reads them. */
 export type Request = { type: "status" } | { type: "list"; from: number; find: string } | { type: "one"; name: string } | { type: "do"; words: string[] }
-    | { type: "settings" } | { type: "set"; key: string; value: Value };
+    | { type: "settings" };
 export const PAGE = 25;
 
 const record = (value: unknown): Record<string, unknown> | undefined =>
@@ -37,8 +37,7 @@ function readOption(value: unknown): Option | undefined {
         return chosen === null ? [] : [{ value: chosen, label: text(choice?.label) ?? chosen }];
     });
     if (type === "enum" && !values.length) return undefined;
-    const limit = (end: unknown) => (typeof end === "number" && Number.isFinite(end) ? end : undefined);
-    return { key, label, help: text(option.help), group: text(option.group), type, value: option.value as Value, min: limit(option.min), max: limit(option.max), values };
+    return { key, label, help: text(option.help), group: text(option.group), type, value: option.value as Value, values };
 }
 
 export class LivingPlayersState {

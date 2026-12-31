@@ -99,28 +99,14 @@
 .living-panel .living-settings { padding: 0 10px; border-radius: 7px; background: #2f2f2f; }
 .living-settings li { display: flex; flex-direction: column; gap: 4px; padding: 9px 0; }
 .living-settings li + li { border-top: 1px solid var(--living-line); }
-.living-settings label { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 20px; }
-.living-panel .living-settings label > :is(input:not([type="checkbox"]), select) { flex: 0 0 92px; width: 92px; }
-.living-panel .living-settings input[type="checkbox"] {
-    appearance: none;
-    flex: 0 0 auto;
-    width: 32px;
-    height: 18px;
-    margin: 0;
-    border-radius: 9px;
-    background: radial-gradient(circle, #a5a5a5 6px, transparent 6.5px) 0 0 / 18px 18px no-repeat #1a1a1a;
-    cursor: pointer;
-    transition: background-position 0.12s ease-out, background-color 0.12s ease-out;
-}
-.living-panel .living-settings input[type="checkbox"]:checked { background-color: #5b7d2c; background-image: radial-gradient(circle, #ffffff 6px, transparent 6.5px); background-position: 14px 0; }
+.living-setting { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 20px; }
+.living-setting strong { flex: 0 0 auto; max-width: 60%; overflow-wrap: anywhere; color: #a5c96a; font-weight: normal; }
+.living-setting .living-off { color: #a5a5a5; }
 .living-group { display: flex; flex-direction: column; gap: 6px; }
 .living-panel .living-switches { display: grid; grid-template-columns: 1fr 1fr; column-gap: 14px; padding: 5px 10px; }
 .living-panel .living-switches li { min-width: 0; padding: 5px 0; border: 0; }
-.living-panel .living-switches label > span { min-width: 0; overflow: hidden; font-family: var(--rl-font-small); text-overflow: ellipsis; }
+.living-panel .living-switches .living-setting > span { min-width: 0; overflow: hidden; font-family: var(--rl-font-small); text-overflow: ellipsis; }
 
 @media (hover: none) {
     .living-panel :is(button, input:not([type="checkbox"]), select) { min-height: 36px; }
-}
-@media (prefers-reduced-motion: reduce) {
-    .living-panel .living-settings input[type="checkbox"] { transition: none; }
 }

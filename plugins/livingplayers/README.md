@@ -8,8 +8,10 @@ on every message, so the panel gives nobody a right they do not have. On a serve
 players, there is no button.
 
 While the panel is open it asks the server again every five seconds. Its messages go only to the server you are logged
-in to: the number typed, part of a name typed in the search box, the character chosen, or a setting you change. No external service is used.
-**Settings** shows the server plugin's own settings, such as the experience rate and the starter set, and switches for what the characters may do: quests, combat, the Wilderness, the Grand Exchange and each skill. A change is checked and saved by the server, and
-counts without a restart.
+in to: the number typed, part of a name typed in the search box, or the character chosen. No external service is used.
+
+**Settings** shows how the server plugin's own settings stand, such as the starter set and what the characters may do:
+quests, combat, the Wilderness, the Grand Exchange and each skill. It only shows them. Change them in the server's
+Plugins panel; they count after a restart.
 
 Icon: drawn for this plugin.

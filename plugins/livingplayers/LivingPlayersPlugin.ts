@@ -6,7 +6,7 @@ import { ClientToolbar } from "@runelite/client/ui/ClientToolbar";
 import type { NavigationButton } from "@runelite/client/ui/NavigationButton";
 import { send } from "../../../network/serverConnection/connection/send";
 import { createLivingPlayersNavigationButton } from "./LivingPlayersPanel";
-import { LivingPlayersState, type Request, type Value } from "./LivingPlayersState";
+import { LivingPlayersState, type Request } from "./LivingPlayersState";
 
 const CHANNEL = "living-player-panel";
 /** How often an open panel asks again. */
@@ -93,9 +93,6 @@ export class LivingPlayersPlugin extends Plugin {
         this.state.one = this.state.chosen = this.state.said = undefined;
         this.publish();
         this.ask({ type: "settings" });
-    }
-    set(key: string, value: Value): void {
-        this.ask({ type: "set", key, value });
     }
     /** The same words as the server's ::living command. */
     run(...words: string[]): void {
